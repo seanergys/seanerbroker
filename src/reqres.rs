@@ -46,6 +46,7 @@ pub async fn req_res(chans: BrokerChannels, mut rx: mpsc::Receiver<ReqResMsg>) {
                             .send(MuxMsg::Forward(Message::create_error(
                                 msg.from.unwrap(),
                                 msg.address,
+                                msg.matching_id,
                                 seanerbus_schemas::internal_capnp::error_payload::ErrorKind::NoSuchInterface,
                                 "no req/res interface available under this address!",
                             )))
