@@ -1,0 +1,59 @@
+stages:
+  - prebuild
+  - build
+  - test
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "push"
+
+variables:
+  CARGO_HOME: "$CI_PROJECT_DIR/.cargo"
+  CARGO_INCREMENTAL: 0
+  DOCKER_IMAGE_NAME: $CI_REGISTRY_IMAGE/$CI_COMMIT_REF_SLUG
+  DOCKER_IMAGE_TAG: $CI_COMMIT_SHA
+  GIT_SUBMODULE_FORCE_HTTPS: "true"
+  GIT_SUBMODULE_STRATEGY: recursive
+
+reuse-lint:
+  stage: prebuild
+  image: python:latest
+  script:
+    - pip install reuse
+    - reuse lint
+
+build-rust:
+  image: debian:testing-slim
+  stage: build
+  script:
+    - apt-get update && apt-get install -y capnproto rustup build-essential
+    - rustup default stable
+    - cargo build --release
+  allow_failure: false
+
+test:rust-unit:
+  image: debian:testing-slim
+  stage: test
+  script:
+    - apt-get update && apt-get install -y capnproto rustup build-essential
+    - rustup default stable
+    - cargo test --verbose
+
+
+test:rust-clippy:
+  image: debian:testing-slim
+  stage: test
+  script:
+    - apt-get update && apt-get install -y capnproto rustup build-essential
+    - rustup default stable
+    - rustup component add clippy
+    - cargo clippy -- -D warnings
+
+test:rust-format:
+  image: debian:testing-slim
+  stage: test
+  script:
+    - apt-get update && apt-get install -y capnproto rustup build-essential
+    - rustup default stable
+    - rustup component add rustfmt
+    - cargo fmt -- --check
