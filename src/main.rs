@@ -2,9 +2,9 @@
 //
 // SPDX-License-Identifier: MIT
 
+use demobus::broker::BrokerError;
+use demobus::broker::BrokerOwner;
 use log::{debug, warn};
-use seanerbus::broker::BrokerError;
-use seanerbus::broker::BrokerOwner;
 use seanerbus_schemas::message::ConnectionId;
 use std::env;
 use uuid::Uuid;
@@ -34,7 +34,7 @@ async fn accepter() {
 
                 let broker_tmp = broker.clone();
                 set.spawn(async move {
-                    if let Err(e) = seanerbus::writer::write(conn_id, writer, broker_tmp).await {
+                    if let Err(e) = demobus::writer::write(conn_id, writer, broker_tmp).await {
                         debug!("Writer task died unexpectedly: {}", e);
                     }
                     Ok(())
@@ -42,7 +42,7 @@ async fn accepter() {
 
                 let broker_tmp = broker.clone();
                 set.spawn(async move {
-                    if let Err(e) = seanerbus::reader::read(conn_id, reader, broker_tmp).await {
+                    if let Err(e) = demobus::reader::read(conn_id, reader, broker_tmp).await {
                         debug!("Reader task died unexpectedly: {}", e);
                     }
                     Ok(())
