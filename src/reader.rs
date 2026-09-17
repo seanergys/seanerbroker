@@ -81,7 +81,7 @@ mod tests {
         let rd = tokio_test::io::Builder::new()
             .read(
                 &Message::publish_msg(
-                    seanerbus_schemas::message::Address(Uuid::new_v4()),
+                    seanerbus_schemas::message::Entity(Uuid::new_v4()),
                     0,
                     &vec![],
                 )
