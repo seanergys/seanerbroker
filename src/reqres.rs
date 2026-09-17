@@ -7,7 +7,7 @@ use crate::muxer::MuxMsg;
 
 use log::debug;
 use seanerbus_schemas::message::ConnectionId;
-use seanerbus_schemas::message::{Address, Message, MessageType};
+use seanerbus_schemas::message::{Entity, Message, MessageType};
 use std::collections::HashMap;
 use tokio::sync::mpsc;
 pub enum ReqResMsg {
@@ -17,13 +17,13 @@ pub enum ReqResMsg {
 }
 
 pub async fn req_res(chans: BrokerChannels, mut rx: mpsc::Receiver<ReqResMsg>) {
-    let mut providers = HashMap::<Address, ConnectionId>::new();
+    let mut providers = HashMap::<Entity, ConnectionId>::new();
 
     while let Some(msg) = rx.recv().await {
         match msg {
             ReqResMsg::IncMsg(mut msg) => match msg.dp_type {
                 MessageType::Request => {
-                    if let Some(conn_id) = providers.get(&msg.address) {
+                    if let Some(conn_id) = providers.get(&msg.entity) {
                         msg.to = Some(*conn_id);
                         if chans
                             .to_mux
@@ -39,16 +39,16 @@ pub async fn req_res(chans: BrokerChannels, mut rx: mpsc::Receiver<ReqResMsg>) {
                         debug!(
                             "{} requesting non-existing interface {}, sending error",
                             msg.from.unwrap(),
-                            msg.address
+                            msg.entity
                         );
                         if chans
                             .to_mux
                             .send(MuxMsg::Forward(Message::create_error(
                                 msg.from.unwrap(),
-                                msg.address,
+                                msg.entity,
                                 msg.matching_id,
                                 seanerbus_schemas::internal_capnp::error_payload::ErrorKind::NoSuchInterface,
-                                "no req/res interface available under this address!",
+                                "no req/res interface available under this entity!",
                             )))
                             .await
                             .is_err()
@@ -70,9 +70,9 @@ pub async fn req_res(chans: BrokerChannels, mut rx: mpsc::Receiver<ReqResMsg>) {
                     debug!(
                         "Registering {} as an endpoint for {} requests",
                         msg.from.unwrap(),
-                        msg.address
+                        msg.entity
                     );
-                    providers.insert(msg.address, msg.from.unwrap());
+                    providers.insert(msg.entity, msg.from.unwrap());
                 }
                 _ => {
                     panic!(

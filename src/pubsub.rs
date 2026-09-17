@@ -5,7 +5,7 @@
 use crate::broker::BrokerChannels;
 use crate::muxer::MuxMsg;
 use log::debug;
-use seanerbus_schemas::message::{Address, ConnectionId, Message, MessageType};
+use seanerbus_schemas::message::{ConnectionId, Entity, Message, MessageType};
 use std::collections::{HashMap, HashSet};
 use tokio::sync::mpsc;
 
@@ -16,28 +16,28 @@ pub enum PubSubMsg {
 }
 
 pub async fn pub_sub(chans: BrokerChannels, mut rx: mpsc::Receiver<PubSubMsg>) {
-    let mut subscribers = HashMap::<Address, HashSet<ConnectionId>>::new();
+    let mut subscribers = HashMap::<Entity, HashSet<ConnectionId>>::new();
     while let Some(msg) = rx.recv().await {
         match msg {
             PubSubMsg::IncMsg(msg) => match msg.dp_type {
                 MessageType::Subscribe => {
-                    debug!("Subscribing {} to {}", msg.from.unwrap(), msg.address);
+                    debug!("Subscribing {} to {}", msg.from.unwrap(), msg.entity);
 
-                    subscribers.entry(msg.address).or_default();
+                    subscribers.entry(msg.entity).or_default();
 
                     subscribers
-                        .get_mut(&msg.address)
+                        .get_mut(&msg.entity)
                         .unwrap()
                         .insert(msg.from.unwrap());
                 }
                 MessageType::Publish => {
                     debug!(
                         "Got publish event for {} from {}",
-                        msg.address,
+                        msg.entity,
                         msg.from.unwrap()
                     );
 
-                    if let Some(subs) = subscribers.get_mut(&msg.address) {
+                    if let Some(subs) = subscribers.get_mut(&msg.entity) {
                         let mut to_delete: Vec<ConnectionId> = vec![];
                         debug!("Forwarding to: {:?}", subs);
                         for sub in subs.iter() {
