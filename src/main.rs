@@ -2,9 +2,9 @@
 //
 // SPDX-License-Identifier: MIT
 
+use log::{debug, warn};
 use seanerbroker::broker::BrokerError;
 use seanerbroker::broker::BrokerOwner;
-use log::{debug, warn};
 use seanerbus_schemas::message::ConnectionId;
 use std::env;
 use uuid::Uuid;
